@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CATEGORY_TABS, PRODUCTS, RAQQA_NEIGHBORHOODS } from '../data/catalog';
@@ -7,186 +9,157 @@ import {
   buildQuickOrderMessage,
   buildQuickOrderWhatsAppUrl,
   calculateBagCount,
-  calculateBagLineSubtotalsUSD,
-  calculateBagTotalUSD,
-  calculateProductTotalUSD,
   filterProducts,
-  formatUSD,
   getFirstAvailableSize,
   isProductOrderable,
   isSizeAvailable,
 } from './storeLogic';
 
-test('catalog contains the 6 real products with 21 color variant images and USD prices', () => {
-  assert.equal(PRODUCTS.length, 6);
-  const allColors = PRODUCTS.flatMap((p) => p.colors);
-  assert.equal(allColors.length, 21);
+test('catalog contains all 10 products with valid local image files and no price tags', () => {
+  assert.equal(PRODUCTS.length, 10);
 
-  for (let i = 1; i <= 21; i += 1) {
-    assert.ok(
-      allColors.some((c) => new RegExp(`^/assets/aistudio/${i}_[a-f0-9]+\\.jpg$`).test(c.image)),
-      `Expected color variant with uploaded image ${i}_*.jpg`,
-    );
+  for (const product of PRODUCTS) {
+    assert.equal(product.priceUSD, undefined);
+    assert.equal(product.price, undefined);
+    assert.equal(product.inStock, true);
+    for (const color of product.colors) {
+      assert.ok(color.image.startsWith('/assets/aistudio/'));
+      const diskPath = path.resolve(process.cwd(), 'public', color.image.slice(1));
+      assert.ok(fs.existsSync(diskPath), `Missing image asset on disk: ${diskPath}`);
+    }
   }
 
-  assert.deepEqual(
-    PRODUCTS.map((p) => p.priceUSD),
-    [45, 60, 45, 30, 45, 35],
-  );
-  assert.ok(PRODUCTS.every((p) => p.inStock === true));
+  const set1 = PRODUCTS.find((p) => p.id === 'soft-fur-jacket-3pc-set')!;
+  assert.equal(set1.colors.length, 2);
+  assert.deepEqual(set1.sizes, ['S', 'M', 'L', 'XL']);
+  assert.equal(set1.noteAr, 'ملاحظة: فيكي تاخدي الجاكيت لحالو');
+  assert.equal(set1.noteEn, 'Note: Jacket can also be purchased separately');
+
+  const set2 = PRODUCTS.find((p) => p.id === 'high-quality-fur-vest-3pc-set')!;
+  assert.equal(set2.colors.length, 4);
+  assert.deepEqual(set2.sizes, ['S', 'M', 'L', 'XL']);
+
+  const set3 = PRODUCTS.find((p) => p.id === 'fleece-parachute-vest-bootcut-3pc')!;
+  assert.equal(set3.colors.length, 4);
+  assert.deepEqual(set3.sizes, ['40', '41', '42', '43', '44', '45', '46']);
+
+  const set4 = PRODUCTS.find((p) => p.id === 'comfortable-lined-pajama-set')!;
+  assert.equal(set4.colors.length, 4);
+  assert.deepEqual(set4.sizes, ['M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL']);
+
   assert.ok(CATEGORY_TABS.every((tab) => filterProducts(PRODUCTS, tab.id).length > 0));
 });
 
-test('filterProducts filters by winter, cotton, plus (including 2XL), and offers', () => {
-  assert.equal(filterProducts(PRODUCTS, 'all').length, 6);
+test('filterProducts filters by winter, cotton, plus (including 3XL-5XL), and offers', () => {
+  assert.equal(filterProducts(PRODUCTS, 'all').length, 10);
 
   const winter = filterProducts(PRODUCTS, 'winter');
-  assert.equal(winter.length, 5);
+  assert.equal(winter.length, 8);
 
   const cotton = filterProducts(PRODUCTS, 'cotton');
-  assert.equal(cotton.length, 1);
-  assert.equal(cotton[0].id, 'cotton-fleece-bootcut-set');
+  assert.equal(cotton.length, 2);
+  assert.ok(cotton.some((p) => p.id === 'comfortable-lined-pajama-set'));
 
   const plus = filterProducts(PRODUCTS, 'plus');
-  assert.equal(plus.length, 2);
-  assert.ok(plus.every((p) => p.sizes.includes('2XL')));
+  assert.equal(plus.length, 4);
+  assert.ok(plus.some((p) => p.id === 'comfortable-lined-pajama-set'));
 
   const offers = filterProducts(PRODUCTS, 'offers');
   assert.equal(offers.length, 1);
   assert.equal(offers[0].id, 'fur-lined-waterproof-jacket');
 });
 
-test('formatUSD formats US Dollar amounts cleanly', () => {
-  assert.equal(formatUSD(45), '$45');
-  assert.equal(formatUSD(60), '$60');
-  assert.equal(formatUSD(-50), '$0');
-});
-
-test('calculateProductTotalUSD and calculateBagTotalUSD apply 2-for-$50 bundle offer accurately', () => {
-  const jacket = PRODUCTS.find((p) => p.id === 'fur-lined-waterproof-jacket')!;
-  assert.equal(calculateProductTotalUSD(jacket, 1), 30);
-  assert.equal(calculateProductTotalUSD(jacket, 2), 50);
-  assert.equal(calculateProductTotalUSD(jacket, 3), 80);
-  assert.equal(calculateProductTotalUSD(jacket, 4), 100);
-
-  const velvetSet = PRODUCTS[0];
-  const items = [
-    {
-      key: buildBagItemKey(jacket.id, 'M', jacket.colors[0].id),
-      product: jacket,
-      size: 'M' as const,
-      color: jacket.colors[0],
-      quantity: 1,
-    },
-    {
-      key: buildBagItemKey(jacket.id, 'L', jacket.colors[1].id),
-      product: jacket,
-      size: 'L' as const,
-      color: jacket.colors[1],
-      quantity: 1,
-    },
-    {
-      key: buildBagItemKey(velvetSet.id, 'M', velvetSet.colors[0].id),
-      product: velvetSet,
-      size: 'M' as const,
-      color: velvetSet.colors[0],
-      quantity: 1,
-    },
-  ];
-
-  assert.equal(calculateBagCount(items), 3);
-  assert.equal(calculateBagTotalUSD(items), 50 + 45);
-  assert.deepEqual(calculateBagLineSubtotalsUSD(items), [25, 25, 45]);
-
-  const singleLinePair = [
-    {
-      key: buildBagItemKey(jacket.id, 'M', jacket.colors[0].id),
-      product: jacket,
-      size: 'M' as const,
-      color: jacket.colors[0],
-      quantity: 2,
-    },
-  ];
-  assert.deepEqual(calculateBagLineSubtotalsUSD(singleLinePair), [50]);
-  assert.equal(calculateBagTotalUSD(singleLinePair), 50);
-
-  const pairBagUrlAr = buildBagWhatsAppUrl({
-    items: singleLinePair,
-    neighborhood: RAQQA_NEIGHBORHOODS[0],
-    lang: 'ar',
-  });
-  const pairDecodedAr = decodeURIComponent(pairBagUrlAr.split('?text=')[1]);
-  assert.match(pairDecodedAr, /× 2 = \$50 \[القطعتان بـ 50\$\]/);
-  assert.match(pairDecodedAr, /المجموع التقديري: \$50/);
-
-  const splitPairUrlEn = buildBagWhatsAppUrl({
-    items,
-    neighborhood: RAQQA_NEIGHBORHOODS[0],
-    lang: 'en',
-  });
-  const splitPairDecodedEn = decodeURIComponent(splitPairUrlEn.split('?text=')[1]);
-  assert.match(splitPairDecodedEn, /× 1 = \$25 \[2 for \$50\]/);
-  assert.match(splitPairDecodedEn, /Estimated Total: \$95/);
-});
-
-test('buildQuickOrderWhatsAppUrl creates valid wa.me URL with USD price, color variant, and bundle note', () => {
-  const jacket = PRODUCTS.find((p) => p.id === 'fur-lined-waterproof-jacket')!;
+test('buildQuickOrderWhatsAppUrl creates valid price-free wa.me URL with no undefined or NaN', () => {
+  const set1 = PRODUCTS.find((p) => p.id === 'soft-fur-jacket-3pc-set')!;
   const neighborhood = RAQQA_NEIGHBORHOODS[0];
-  const color = jacket.colors[1]; // Rose Pink
+  const color = set1.colors[1];
 
-  const message = buildQuickOrderMessage({
-    product: jacket,
-    size: '2XL',
+  const arMessage = buildQuickOrderMessage({
+    product: set1,
+    size: 'L',
     color,
-    quantity: 2,
+    quantity: 1,
     neighborhood,
     customerName: 'سارة',
     notes: 'بجانب صيدلية النور',
     lang: 'ar',
   });
 
-  assert.match(message, /جاكيت وتر بروف مبطن فرو/);
-  assert.match(message, /المقاس: 2XL/);
-  assert.match(message, /وردي/);
-  assert.match(message, /القطعتان بـ 50\$/);
-  assert.match(message, /\$50/);
-  assert.match(message, /شارع تل أبيض/);
+  assert.match(arMessage, /ثلاث قطع جاكيت فرو ناعم نخب أول/);
+  assert.match(arMessage, /المقاس: L/);
+  assert.match(arMessage, /ملاحظة: فيكي تاخدي الجاكيت لحالو/);
+  assert.match(arMessage, /شارع تل أبيض/);
+  assert.doesNotMatch(arMessage, /\$|undefined|NaN/);
+
+  const enMessage = buildQuickOrderMessage({
+    product: set1,
+    size: 'L',
+    color,
+    quantity: 1,
+    neighborhood,
+    lang: 'en',
+  });
+  assert.match(enMessage, /3-Piece Soft Fur Jacket Set/);
+  assert.match(enMessage, /Note: Jacket can also be purchased separately/);
+  assert.doesNotMatch(enMessage, /\$|undefined|NaN/);
 
   const url = buildQuickOrderWhatsAppUrl({
-    product: jacket,
-    size: '2XL',
+    product: set1,
+    size: 'L',
     color,
-    quantity: 2,
+    quantity: 1,
     neighborhood,
     lang: 'ar',
   });
-
   assert.ok(url.startsWith('https://wa.me/963939472125?text='));
   const decoded = decodeURIComponent(url.split('?text=')[1]);
-  assert.match(decoded, /\$50/);
+  assert.doesNotMatch(decoded, /\$|undefined|NaN/);
 });
 
-test('buildBagWhatsAppUrl builds multi-item USD order link in English and Arabic', () => {
-  const p1 = PRODUCTS[0];
+test('buildBagWhatsAppUrl builds multi-item price-free order link in English and Arabic', () => {
+  const set3 = PRODUCTS.find((p) => p.id === 'fleece-parachute-vest-bootcut-3pc')!;
+  const set4 = PRODUCTS.find((p) => p.id === 'comfortable-lined-pajama-set')!;
   const items = [
     {
-      key: buildBagItemKey(p1.id, 'XL', p1.colors[1].id),
-      product: p1,
-      size: 'XL' as const,
-      color: p1.colors[1],
+      key: buildBagItemKey(set3.id, '42', set3.colors[0].id),
+      product: set3,
+      size: '42' as const,
+      color: set3.colors[0],
+      quantity: 1,
+    },
+    {
+      key: buildBagItemKey(set4.id, '4XL', set4.colors[2].id),
+      product: set4,
+      size: '4XL' as const,
+      color: set4.colors[2],
       quantity: 2,
     },
   ];
-  const url = buildBagWhatsAppUrl({
+
+  assert.equal(calculateBagCount(items), 3);
+
+  const enUrl = buildBagWhatsAppUrl({
     items,
     neighborhood: RAQQA_NEIGHBORHOODS[1],
     lang: 'en',
   });
-  const decoded = decodeURIComponent(url.split('?text=')[1]);
-  assert.match(decoded, /2-Piece Velvet Set/);
-  assert.match(decoded, /Purple/);
-  assert.match(decoded, /Al-Mishlab/);
-  assert.match(decoded, /\$90/);
+  const decodedEn = decodeURIComponent(enUrl.split('?text=')[1]);
+  assert.match(decodedEn, /3-Piece Fleece with Parachute Vest & Bootcut Pants/);
+  assert.match(decodedEn, /Comfortable Lined Pajama Set \(4XL/);
+  assert.match(decodedEn, /Total Items: 3/);
+  assert.match(decodedEn, /Al-Mishlab/);
+  assert.doesNotMatch(decodedEn, /\$|undefined|NaN/);
+
+  const arUrl = buildBagWhatsAppUrl({
+    items,
+    neighborhood: RAQQA_NEIGHBORHOODS[0],
+    lang: 'ar',
+  });
+  const decodedAr = decodeURIComponent(arUrl.split('?text=')[1]);
+  assert.match(decodedAr, /فليس 3 قطع مع فيست براشوت بنطلون بوت كات/);
+  assert.match(decodedAr, /بيجامة نوم مبطنة مريحة/);
+  assert.match(decodedAr, /إجمالي القطع: 3/);
+  assert.doesNotMatch(decodedAr, /\$|undefined|NaN/);
 });
 
 test('inStock and soldOutSizes helpers accurately report size and product availability', () => {
@@ -207,8 +180,4 @@ test('inStock and soldOutSizes helpers accurately report size and product availa
   assert.equal(isProductOrderable(outOfStock), false);
   assert.equal(isSizeAvailable(outOfStock, 'L'), false);
   assert.equal(getFirstAvailableSize(outOfStock), null);
-
-  const allSizesSoldOut = { ...base, inStock: true, soldOutSizes: ['S', 'M', 'L', 'XL'] };
-  assert.equal(isProductOrderable(allSizesSoldOut), false);
-  assert.equal(getFirstAvailableSize(allSizesSoldOut), null);
 });

@@ -4,8 +4,8 @@ A mobile-first, bilingual (**Arabic RTL default** / **English LTR**) e-commerce 
 
 ## Highlights
 - **Bronz Brand Identity**: Bold Bronz Yellow (`#FFD600`) and Jet Black (`#111111`) accents on a crisp `#FAFAFA` background with WhatsApp green (`#25D366`) order actions.
-- **Interactive Color-Grouped Catalog**: 6 curated winter and cotton fleece styles across 21 color variant photos, with live color swatch switching and size availability controls (`inStock` / `soldOutSizes`).
-- **USD Pricing & Bundle Deals**: Clean `$` pricing across cards, quick-order modal, bag drawer, and WhatsApp order summaries, including automatic `2 for $50` (`القطعتان بـ 50$`) bundle calculation.
+- **Interactive Color-Grouped Catalog**: Curated winter, plush fur, parachute-vest fleece, and lined cotton pajama collections with live color swatch switching, optional product notes, and stock/size availability controls (`inStock` / `soldOutSizes`).
+- **Price-Free Catalog & Direct Inquiry**: Clean catalog browsing without displayed prices; availability and pricing are confirmed directly on WhatsApp.
 - **Local Raqqa WhatsApp Ordering**: Quick-order modal and persistent shopping bag pre-filled with Raqqa neighborhood selection and cash-on-delivery WhatsApp checkout (`+963 939 472 125`).
 
 ## Boutique Info

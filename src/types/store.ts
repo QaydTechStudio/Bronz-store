@@ -2,7 +2,23 @@ export type Language = 'ar' | 'en';
 
 export type CategoryId = 'all' | 'cotton' | 'winter' | 'plus' | 'offers';
 
-export type ProductSize = 'S' | 'M' | 'L' | 'XL' | '2XL' | 'XXL';
+export type ProductSize =
+  | 'S'
+  | 'M'
+  | 'L'
+  | 'XL'
+  | '2XL'
+  | '3XL'
+  | '4XL'
+  | '5XL'
+  | 'XXL'
+  | '40'
+  | '41'
+  | '42'
+  | '43'
+  | '44'
+  | '45'
+  | '46';
 
 export interface ProductColor {
   id: string;
@@ -20,6 +36,8 @@ export interface Product {
   fabricEn: string;
   descriptionAr: string;
   descriptionEn: string;
+  noteAr?: string;
+  noteEn?: string;
   category: Exclude<CategoryId, 'all' | 'offers'>;
   isPlusSizeFriendly?: boolean;
   isOffer?: boolean;
@@ -28,7 +46,8 @@ export interface Product {
   bundleOfferAr?: string;
   bundleOfferEn?: string;
   bundlePairPriceUSD?: number;
-  priceUSD: number;
+  price?: number;
+  priceUSD?: number;
   originalPriceUSD?: number;
   sizes: ProductSize[];
   inStock: boolean;

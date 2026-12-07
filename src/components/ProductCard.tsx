@@ -3,7 +3,6 @@ import { Check, ShoppingBag, Sparkles } from 'lucide-react';
 import { COPY } from '../data/translations';
 import { Language, Product, ProductColor, ProductSize } from '../types/store';
 import {
-  formatUSD,
   getFirstAvailableSize,
   isProductOrderable,
   isSizeAvailable,
@@ -54,8 +53,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const title = lang === 'ar' ? product.nameAr : product.nameEn;
   const fabric = lang === 'ar' ? product.fabricAr : product.fabricEn;
   const description = lang === 'ar' ? product.descriptionAr : product.descriptionEn;
+  const productNote = lang === 'ar' ? product.noteAr : product.noteEn;
   const offerTag = lang === 'ar' ? product.offerTagAr : product.offerTagEn;
-  const bundleOffer = lang === 'ar' ? product.bundleOfferAr : product.bundleOfferEn;
   const colorName = lang === 'ar' ? selectedColor.nameAr : selectedColor.nameEn;
 
   const handleBagAdd = () => {
@@ -140,9 +139,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {title}
         </h3>
 
-        <p className="text-sm text-[#111111]/70 leading-relaxed mb-4 line-clamp-2">
+        <p className="text-sm text-[#111111]/70 leading-relaxed mb-3 line-clamp-2">
           {description}
         </p>
+
+        {productNote && (
+          <p
+            data-testid={`product-note-${product.id}`}
+            className="text-xs font-bold text-[#111111] bg-[#FFD600]/25 border border-[#FFD600]/60 rounded-lg px-2.5 py-1.5 mb-3"
+          >
+            {productNote}
+          </p>
+        )}
 
         {/* Interactive Color Swatches */}
         <div className="flex items-center justify-between gap-3 mb-3">
@@ -209,36 +217,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </div>
         </div>
 
-        {/* Price Row */}
-        <div className="mt-auto pt-3 border-t border-[#111111]/10 flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div className="flex items-baseline gap-2">
-            <span
-              dir="ltr"
-              className={`font-heading font-extrabold text-xl tabular-nums ${
-                available ? 'text-[#111111]' : 'text-[#111111]/45'
-              }`}
-            >
-              {formatUSD(product.priceUSD)}
-            </span>
-            {product.originalPriceUSD && (
-              <span dir="ltr" className="text-xs text-[#111111]/45 line-through tabular-nums">
-                {formatUSD(product.originalPriceUSD)}
-              </span>
-            )}
-          </div>
-
-          {bundleOffer && (
-            <span
-              data-testid={`bundle-note-${product.id}`}
-              className="px-2.5 py-1 rounded-md bg-[#FFD600] text-[#111111] font-heading font-extrabold text-xs"
-            >
-              {bundleOffer}
-            </span>
-          )}
-        </div>
-
         {/* Action Buttons */}
-        <div className="flex items-center gap-2">
+        <div className="mt-auto pt-3 border-t border-[#111111]/10 flex items-center gap-2">
           <button
             type="button"
             disabled={!available}

@@ -14,112 +14,17 @@ export function filterProducts(products: Product[], category: CategoryId): Produ
     return products;
   }
   if (category === 'offers') {
-    return products.filter((p) => Boolean(p.isOffer || p.bundleOfferAr));
+    return products.filter((p) => Boolean(p.isOffer || p.offerTagAr));
   }
   if (category === 'plus') {
     return products.filter(
       (p) =>
         p.category === 'plus' ||
         Boolean(p.isPlusSizeFriendly) ||
-        p.sizes.includes('2XL') ||
-        p.sizes.includes('XXL'),
+        p.sizes.some((s) => ['2XL', '3XL', '4XL', '5XL', 'XXL'].includes(s)),
     );
   }
   return products.filter((p) => p.category === category);
-}
-
-export function formatUSD(amount: number): string {
-  const safe = Math.max(0, Math.round(amount));
-  return `$${new Intl.NumberFormat('en-US').format(safe)}`;
-}
-
-export function calculateProductTotalUSD(product: Product, quantity: number): number {
-  const qty = Math.max(0, Math.floor(quantity));
-  if (product.bundlePairPriceUSD && qty >= 2) {
-    const pairs = Math.floor(qty / 2);
-    const remainder = qty % 2;
-    return pairs * product.bundlePairPriceUSD + remainder * product.priceUSD;
-  }
-  return product.priceUSD * qty;
-}
-
-export function calculateBagLineSubtotalsUSD(items: BagItem[]): number[] {
-  const qtyByProductId = new Map<string, { product: Product; totalQty: number }>();
-
-  for (const item of items) {
-    const qty = Math.max(0, Math.floor(item.quantity));
-    const existing = qtyByProductId.get(item.product.id);
-    if (existing) {
-      existing.totalQty += qty;
-    } else {
-      qtyByProductId.set(item.product.id, {
-        product: item.product,
-        totalQty: qty,
-      });
-    }
-  }
-
-  const remainingPairedUnits = new Map<string, number>();
-  const pairedUnitIndex = new Map<string, number>();
-
-  for (const [productId, entry] of qtyByProductId.entries()) {
-    const pairPrice = entry.product.bundlePairPriceUSD;
-    const pairedUnits =
-      pairPrice && entry.totalQty >= 2 ? Math.floor(entry.totalQty / 2) * 2 : 0;
-    remainingPairedUnits.set(productId, pairedUnits);
-    pairedUnitIndex.set(productId, 0);
-  }
-
-  return items.map((item) => {
-    const qty = Math.max(0, Math.floor(item.quantity));
-    if (qty === 0) return 0;
-
-    const pairPrice = item.product.bundlePairPriceUSD;
-    const availablePaired = remainingPairedUnits.get(item.product.id) ?? 0;
-
-    if (!pairPrice || availablePaired <= 0) {
-      return item.product.priceUSD * qty;
-    }
-
-    const unitsInBundle = Math.min(availablePaired, qty);
-    const regularUnits = qty - unitsInBundle;
-    remainingPairedUnits.set(item.product.id, availablePaired - unitsInBundle);
-
-    let bundleCost = 0;
-    let unitOffset = pairedUnitIndex.get(item.product.id) ?? 0;
-    const lowHalf = Math.floor(pairPrice / 2);
-    const highHalf = Math.ceil(pairPrice / 2);
-
-    for (let u = 0; u < unitsInBundle; u += 1) {
-      bundleCost += unitOffset % 2 === 0 ? lowHalf : highHalf;
-      unitOffset += 1;
-    }
-    pairedUnitIndex.set(item.product.id, unitOffset);
-
-    return bundleCost + regularUnits * item.product.priceUSD;
-  });
-}
-
-export function calculateBagTotalUSD(items: BagItem[]): number {
-  const qtyByProductId = new Map<string, { product: Product; quantity: number }>();
-
-  for (const item of items) {
-    const existing = qtyByProductId.get(item.product.id);
-    if (existing) {
-      existing.quantity += item.quantity;
-    } else {
-      qtyByProductId.set(item.product.id, {
-        product: item.product,
-        quantity: item.quantity,
-      });
-    }
-  }
-
-  let total = 0;
-  for (const entry of qtyByProductId.values()) {
-    total += calculateProductTotalUSD(entry.product, entry.quantity);
-  }
-  return total;
 }
 
 export function calculateBagCount(items: BagItem[]): number {
@@ -162,8 +67,8 @@ export interface QuickOrderMessageParams {
 
 export function buildQuickOrderMessage(params: QuickOrderMessageParams): string {
   const { product, size, color, quantity, neighborhood, customerName, notes, lang } = params;
-  const total = calculateProductTotalUSD(product, quantity);
-  const bundleNote = lang === 'ar' ? product.bundleOfferAr : product.bundleOfferEn;
+  const offerNote = lang === 'ar' ? product.offerTagAr : product.offerTagEn;
+  const productNote = lang === 'ar' ? product.noteAr : product.noteEn;
 
   if (lang === 'en') {
     const lines = [
@@ -173,12 +78,14 @@ export function buildQuickOrderMessage(params: QuickOrderMessageParams): string 
       `• Size: ${size}`,
       `• Color: ${color.nameEn}`,
       `• Quantity: ${quantity}`,
-      `• Unit Price: ${formatUSD(product.priceUSD)}`,
     ];
-    if (bundleNote) {
-      lines.push(`• Special Offer: ${bundleNote}`);
+    if (productNote) {
+      lines.push(`• ${productNote}`);
     }
-    lines.push(`• Total: ${formatUSD(total)} (Cash on Delivery)`);
+    if (offerNote) {
+      lines.push(`• Offer: ${offerNote}`);
+    }
+    lines.push('• Payment: Cash on Delivery');
     lines.push(`• Raqqa Neighborhood: ${neighborhood.nameEn}`);
     if (customerName?.trim()) {
       lines.push(`• Name: ${customerName.trim()}`);
@@ -196,12 +103,14 @@ export function buildQuickOrderMessage(params: QuickOrderMessageParams): string 
     `• المقاس: ${size}`,
     `• اللون: ${color.nameAr}`,
     `• الكمية: ${quantity}`,
-    `• سعر القطعة: ${formatUSD(product.priceUSD)}`,
   ];
-  if (bundleNote) {
-    lines.push(`• عرض خاص: ${bundleNote}`);
+  if (productNote) {
+    lines.push(`• ${productNote}`);
   }
-  lines.push(`• السعر الإجمالي: ${formatUSD(total)} (الدفع عند الاستلام)`);
+  if (offerNote) {
+    lines.push(`• العرض: ${offerNote}`);
+  }
+  lines.push('• طريقة الدفع: الدفع عند الاستلام');
   lines.push(`• الحي في الرقة: ${neighborhood.nameAr}`);
   if (customerName?.trim()) {
     lines.push(`• الاسم: ${customerName.trim()}`);
@@ -231,23 +140,17 @@ export function buildBagWhatsAppUrl(
   phoneNumber: string = STORE_WHATSAPP_NUMBER,
 ): string {
   const { items, neighborhood, lang } = params;
-  const lineSubtotals = calculateBagLineSubtotalsUSD(items);
-  const total = calculateBagTotalUSD(items);
+  const totalCount = calculateBagCount(items);
 
   if (lang === 'en') {
     const itemLines = items.map((item, idx) => {
-      const lineTotal = lineSubtotals[idx];
-      const regularLine = item.product.priceUSD * item.quantity;
-      const bundle =
-        lineTotal < regularLine && item.product.bundleOfferEn
-          ? ` [${item.product.bundleOfferEn}]`
-          : '';
-      return `${idx + 1}. ${item.product.nameEn} (${item.size}, ${item.color.nameEn}) × ${item.quantity} = ${formatUSD(lineTotal)}${bundle}`;
+      const offer = item.product.offerTagEn ? ` [${item.product.offerTagEn}]` : '';
+      return `${idx + 1}. ${item.product.nameEn} (${item.size}, ${item.color.nameEn}) × ${item.quantity}${offer}`;
     });
     const lines = [
       'Hello Bronz Boutique (Raqqa), here is my order bag:',
       ...itemLines,
-      `Estimated Total: ${formatUSD(total)} (Cash on Delivery)`,
+      `Total Items: ${totalCount} (Cash on Delivery)`,
     ];
     if (neighborhood) {
       lines.push(`Raqqa Neighborhood: ${neighborhood.nameEn}`);
@@ -256,18 +159,13 @@ export function buildBagWhatsAppUrl(
   }
 
   const itemLines = items.map((item, idx) => {
-    const lineTotal = lineSubtotals[idx];
-    const regularLine = item.product.priceUSD * item.quantity;
-    const bundle =
-      lineTotal < regularLine && item.product.bundleOfferAr
-        ? ` [${item.product.bundleOfferAr}]`
-        : '';
-    return `${idx + 1}. ${item.product.nameAr} (مقاس ${item.size}، لون ${item.color.nameAr}) × ${item.quantity} = ${formatUSD(lineTotal)}${bundle}`;
+    const offer = item.product.offerTagAr ? ` [${item.product.offerTagAr}]` : '';
+    return `${idx + 1}. ${item.product.nameAr} (مقاس ${item.size}، لون ${item.color.nameAr}) × ${item.quantity}${offer}`;
   });
   const lines = [
     'مرحباً بوتيك برونز (الرقة)، أود طلب القطع التالية من الحقيبة:',
     ...itemLines,
-    `المجموع التقديري: ${formatUSD(total)} (الدفع عند الاستلام)`,
+    `إجمالي القطع: ${totalCount} (الدفع عند الاستلام)`,
   ];
   if (neighborhood) {
     lines.push(`الحي في الرقة: ${neighborhood.nameAr}`);

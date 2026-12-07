@@ -54,6 +54,7 @@ export const COPY: Record<
     bagEmptyDesc: string;
     bagBrowseBtn: string;
     bagTotal: string;
+    bagPriceInquiryNote: string;
     bagCheckoutWhatsapp: string;
     bagClear: string;
     bagRemoveItem: string;
@@ -84,7 +85,7 @@ export const COPY: Record<
     heroEyebrow: 'تشكيلة برونز الجديدة · مدينة الرقة',
     heroHeadline: 'أناقة وراحة في كل ليلة — تشكيلة البيجامات النسائية الأحدث في الرقة',
     heroSubtext:
-      'اختاري من أرقى موديلات البيجامات والأطقم الشتوية والقطنية بمقاسات شاملة حتى 2XL، مع توصيل سريع لباب منزلك في كافة أحياء مدينة الرقة والدفع عند الاستلام.',
+      'اختاري من أرقى موديلات البيجامات والأطقم الشتوية والقطنية بمقاسات شاملة حتى 5XL، مع توصيل سريع لباب منزلك في كافة أحياء مدينة الرقة والدفع عند الاستلام.',
     heroCta: 'تصفحي التشكيلة',
     heroDeliveryNote: 'توصيل خلال ساعتين داخل مدينة الرقة · الدفع عند الاستلام',
     catalogTitle: 'تشكيلة الموسم المختارة',
@@ -125,7 +126,8 @@ export const COPY: Record<
     bagEmptyTitle: 'حقيبتك فارغة حالياً',
     bagEmptyDesc: 'أضيفي الموديلات التي أعجبتك لإرسال طلب مجمّع عبر واتساب بخطوة واحدة.',
     bagBrowseBtn: 'تصفحي البيجامات',
-    bagTotal: 'المجموع التقديري',
+    bagTotal: 'إجمالي القطع',
+    bagPriceInquiryNote: 'تأكيد التوفر والتوصيل عبر واتساب',
     bagCheckoutWhatsapp: 'إرسال الحقيبة عبر واتساب',
     bagClear: 'إفراغ الحقيبة',
     bagRemoveItem: 'حذف القطعة',
@@ -155,7 +157,7 @@ export const COPY: Record<
     heroEyebrow: 'Bronz New Collection · Raqqa City',
     heroHeadline: 'Elegance & Comfort Every Night — Raqqa’s Latest Women’s Sleepwear',
     heroSubtext:
-      'Discover curated velvet, cotton fleece, and cozy winter sets in sizes S to 2XL, with fast local delivery across Raqqa neighborhoods and cash on delivery.',
+      'Discover curated velvet, cotton fleece, and cozy winter sets in inclusive sizes up to 5XL, with fast local delivery across Raqqa neighborhoods and cash on delivery.',
     heroCta: 'Explore Collection',
     heroDeliveryNote: '2-hour express delivery in Raqqa · Cash on delivery',
     catalogTitle: 'Curated Seasonal Collection',
@@ -196,7 +198,8 @@ export const COPY: Record<
     bagEmptyTitle: 'Your bag is currently empty',
     bagEmptyDesc: 'Add your favorite sets here to send one combined order via WhatsApp.',
     bagBrowseBtn: 'Browse Sleepwear',
-    bagTotal: 'Estimated Total',
+    bagTotal: 'Total Items',
+    bagPriceInquiryNote: 'Availability & delivery confirmed via WhatsApp',
     bagCheckoutWhatsapp: 'Send Bag via WhatsApp',
     bagClear: 'Clear Bag',
     bagRemoveItem: 'Remove item',

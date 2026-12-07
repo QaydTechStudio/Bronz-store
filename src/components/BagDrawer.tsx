@@ -10,10 +10,7 @@ import { COPY } from '../data/translations';
 import { BagItem, Language } from '../types/store';
 import {
   buildBagWhatsAppUrl,
-  calculateBagLineSubtotalsUSD,
-  calculateBagTotalUSD,
-  calculateProductTotalUSD,
-  formatUSD,
+  calculateBagCount,
   isSizeAvailable,
 } from '../utils/storeLogic';
 import { WhatsAppIcon } from './WhatsAppIcon';
@@ -68,11 +65,7 @@ export const BagDrawer: React.FC<BagDrawerProps> = ({
   const availableItems = syncedItems.filter((item) =>
     isSizeAvailable(item.product, item.size),
   );
-  const availableLineSubtotals = calculateBagLineSubtotalsUSD(availableItems);
-  const lineSubtotalByKey = new Map<string, number>(
-    availableItems.map((item, idx) => [item.key, availableLineSubtotals[idx]]),
-  );
-  const total = calculateBagTotalUSD(availableItems);
+  const availableItemCount = calculateBagCount(availableItems);
   const selectedNeighborhood = RAQQA_NEIGHBORHOODS.find((n) => n.id === neighborhoodId);
   const whatsappUrl = buildBagWhatsAppUrl(
     {
@@ -142,15 +135,10 @@ export const BagDrawer: React.FC<BagDrawerProps> = ({
                 const itemAvailable = isSizeAvailable(item.product, item.size);
                 const name = lang === 'ar' ? item.product.nameAr : item.product.nameEn;
                 const colorName = lang === 'ar' ? item.color.nameAr : item.color.nameEn;
-                const bundleOffer =
-                  lang === 'ar' ? item.product.bundleOfferAr : item.product.bundleOfferEn;
+                const offerTag =
+                  lang === 'ar' ? item.product.offerTagAr : item.product.offerTagEn;
                 const thumbSrc = item.color.image || item.product.image;
                 const thumbFailed = Boolean(failedImages[thumbSrc]);
-                const regularLineUSD = item.product.priceUSD * item.quantity;
-                const lineTotalUSD = itemAvailable
-                  ? (lineSubtotalByKey.get(item.key) ?? regularLineUSD)
-                  : calculateProductTotalUSD(item.product, item.quantity);
-                const hasLineBundleSavings = itemAvailable && lineTotalUSD < regularLineUSD;
 
                 return (
                   <div
@@ -208,9 +196,9 @@ export const BagDrawer: React.FC<BagDrawerProps> = ({
                             {t.soldOut}
                           </span>
                         )}
-                        {itemAvailable && bundleOffer && (
+                        {itemAvailable && offerTag && (
                           <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#FFD600] text-[#111111]">
-                            {bundleOffer}
+                            {offerTag}
                           </span>
                         )}
                       </div>
@@ -241,26 +229,6 @@ export const BagDrawer: React.FC<BagDrawerProps> = ({
                           >
                             <Plus className="w-3.5 h-3.5" />
                           </button>
-                        </div>
-
-                        <div className="flex items-baseline gap-1.5">
-                          {hasLineBundleSavings && (
-                            <span
-                              dir="ltr"
-                              className="text-xs text-[#111111]/45 line-through tabular-nums"
-                            >
-                              {formatUSD(regularLineUSD)}
-                            </span>
-                          )}
-                          <span
-                            dir="ltr"
-                            data-testid={`bag-line-total-${item.key}`}
-                            className={`font-heading font-bold text-sm tabular-nums ${
-                              itemAvailable ? 'text-[#111111]' : 'text-[#111111]/45 line-through'
-                            }`}
-                          >
-                            {formatUSD(lineTotalUSD)}
-                          </span>
                         </div>
                       </div>
                     </div>
@@ -297,14 +265,16 @@ export const BagDrawer: React.FC<BagDrawerProps> = ({
         {/* Drawer Footer */}
         {syncedItems.length > 0 && (
           <div className="p-5 border-t border-[#111111]/10 bg-white space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-[#111111]/75">{t.bagTotal}</span>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <span className="text-sm font-medium text-[#111111]/75 block">{t.bagTotal}</span>
+                <span className="text-[11px] text-[#111111]/55">{t.bagPriceInquiryNote}</span>
+              </div>
               <span
-                dir="ltr"
                 data-testid="bag-total"
                 className="font-heading font-extrabold text-lg text-[#111111] tabular-nums"
               >
-                {formatUSD(total)}
+                {availableItemCount}
               </span>
             </div>
 

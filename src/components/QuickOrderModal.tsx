@@ -10,8 +10,6 @@ import { Language, Product, ProductColor, ProductSize } from '../types/store';
 import {
   buildQuickOrderMessage,
   buildQuickOrderWhatsAppUrl,
-  calculateProductTotalUSD,
-  formatUSD,
   getFirstAvailableSize,
   isProductOrderable,
   isSizeAvailable,
@@ -80,10 +78,8 @@ export const QuickOrderModal: React.FC<QuickOrderModalProps> = ({
   const hasSoldOutSizes = Boolean(product.soldOutSizes && product.soldOutSizes.length > 0);
   const selectedNeighborhood = RAQQA_NEIGHBORHOODS.find((n) => n.id === neighborhoodId);
   const productTitle = lang === 'ar' ? product.nameAr : product.nameEn;
-  const bundleOffer = lang === 'ar' ? product.bundleOfferAr : product.bundleOfferEn;
-  const totalPrice = calculateProductTotalUSD(product, quantity);
-  const regularTotal = product.priceUSD * quantity;
-  const hasBundleSavings = totalPrice < regularTotal;
+  const offerTag = lang === 'ar' ? product.offerTagAr : product.offerTagEn;
+  const productNote = lang === 'ar' ? product.noteAr : product.noteEn;
 
   const previewMessage = selectedNeighborhood
     ? buildQuickOrderMessage({
@@ -192,28 +188,20 @@ export const QuickOrderModal: React.FC<QuickOrderModalProps> = ({
             <p className="text-xs text-[#111111]/65 font-medium">
               {lang === 'ar' ? product.fabricAr : product.fabricEn}
             </p>
-            <div className="flex flex-wrap items-center gap-2 mt-1">
-              <span
-                dir="ltr"
-                data-testid="modal-total-price"
-                className="font-heading font-extrabold text-base text-[#111111] tabular-nums"
-              >
-                {formatUSD(totalPrice)}
-              </span>
-              {hasBundleSavings && (
-                <span dir="ltr" className="text-xs text-[#111111]/45 line-through tabular-nums">
-                  {formatUSD(regularTotal)}
-                </span>
-              )}
-              {bundleOffer && (
-                <span
-                  data-testid="modal-bundle-offer"
-                  className="px-2 py-0.5 rounded bg-[#FFD600] text-[#111111] font-heading font-extrabold text-[11px]"
-                >
-                  {bundleOffer}
-                </span>
-              )}
-            </div>
+            {(offerTag || productNote) && (
+              <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                {offerTag && (
+                  <span className="px-2 py-0.5 rounded bg-[#FFD600] text-[#111111] font-heading font-extrabold text-[11px]">
+                    {offerTag}
+                  </span>
+                )}
+                {productNote && (
+                  <span className="px-2 py-0.5 rounded bg-[#FFD600]/25 border border-[#FFD600]/60 text-[#111111] font-bold text-[11px]">
+                    {productNote}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
